@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Mapa con Chat</title>
+
+<style>
+body, html {
+  margin: 0;
+  height: 100%;
+  font-family: Arial, sans-serif;
+}
+
+/* MAPA */
+#mapa {
+  width: 200px;
+  height: 200px;
+  border: none;
+}
+
+/* BOTÓN FLOTANTE */
+#btnChat {
+  position: fixed;
+  bottom: 15px;
+  right: 15px;
+  background: #0084ff;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 50px;
+  height: 50px;
+  font-size: 22px;
+  cursor: pointer;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+}
+
+/* CHAT */
+#chatBox {
+  display: none;
+  position: fixed;
+  bottom: 75px;
+  right: 15px;
+  width: 240px;
+  height: 260px;
+  background: #f0f2f5;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+  display: flex;
+  flex-direction: column;
+}
+
+/* HEADER */
+#chatHeader {
+  background: #0084ff;
+  color: white;
+  padding: 6px;
+  text-align: center;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+/* MENSAJES */
+#mensajes {
+  flex: 1;
+  padding: 6px;
+  overflow-y: auto;
+  font-size: 12px;
+  white-space: normal;
+}
+
+/* BURBUJAS */
+.mensaje {
+  margin: 4px 0;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: #e4e6eb;
+  max-width: 85%;
+  display: block;
+  word-wrap: break-word;
+}
+
+/* TU MENSAJE */
+.mio {
+  background: #0084ff;
+  color: white;
+  margin-left: auto;
+}
+
+/* INPUT */
+#inputArea {
+  padding: 6px;
+  background: white;
+  border-top: 1px solid #ccc;
+}
+
+input, button {
+  width: 100%;
+  padding: 5px;
+  margin-top: 4px;
+  border-radius: 14px;
+  border: 1px solid #ccc;
+  font-size: 12px;
+}
+
+button.enviarBtn {
+  background: #0084ff;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<!-- MAPA -->
+<iframe id="mapa"
+  src="https://www.google.com/maps?q=Mexico&output=embed">
+</iframe>
+
+<!-- BOTÓN -->
+<button id="btnChat" onclick="abrirChat()">💬</button>
+
+<!-- CHAT -->
+<div id="chatBox">
+  <div id="chatHeader">Chat</div>
+  <div id="mensajes"></div>
+  <div id="inputArea">
+    <input id="usuario" placeholder="Nombre">
+    <input id="mensaje" placeholder="Mensaje">
+    <button class="enviarBtn" onclick="enviar()">Enviar</button>
+  </div>
+</div>
+
+<!-- FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<script>
+// 🔴 PON AQUÍ TUS DATOS DE FIREBASE
+var firebaseConfig = {
+  apiKey: "TU_API_KEY",
+  authDomain: "TU_DOMINIO.firebaseapp.com",
+  databaseURL: "https://TU_DB.firebaseio.com",
+  projectId: "TU_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+var db = firebase.database().ref("chat");
+
+function abrirChat() {
+  let chat = document.getElementById("chatBox");
+  chat.style.display = (chat.style.display === "none") ? "flex" : "none";
+}
+
+function enviar() {
+  let user = document.getElementById("usuario").value;
+  let msg = document.getElementById("mensaje").value;
+
+  if(user !== "" && msg !== ""){
+    db.push({
+      usuario: user,
+      mensaje: msg,
+      hora: new Date().toLocaleTimeString()
+    });
+    document.getElementById("mensaje").value = "";
+  }
+}
+
+db.on("child_added", function(snapshot) {
+  let data = snapshot.val();
+  let div = document.createElement("div");
+  div.className = "mensaje";
+
+  let nombreActual = document.getElementById("usuario").value;
+
+  if(data.usuario === nombreActual){
+    div.classList.add("mio");
+  }
+
+  div.innerHTML = "<b>" + data.usuario + ":</b><br>" + data.mensaje + 
+                  "<div style='font-size:10px; text-align:right;'>" + data.hora + "</div>";
+
+  document.getElementById("mensajes").appendChild(div);
+  document.getElementById("mensajes").scrollTop =
+    document.getElementById("mensajes").scrollHeight;
+});
+</script>
+
+</body>
+</html>
